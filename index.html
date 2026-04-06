@@ -1,0 +1,824 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lec Room [BETA]</title>
+    <script src="assets/js/resource"></script>
+    <link href="assets/css/css2" rel="stylesheet">
+    <style>
+        :root {
+            --primary-purple: #6c5ce7;
+            --header-dark: #1a1a1a;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff;
+            margin: 0;
+            color: #1a1a1a;
+            overflow-x: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Dark Mode Support (Visual Only for now) */
+        body.dark-mode {
+            background-color: #121212;
+            color: #f3f4f6;
+        }
+        body.dark-mode .photo-card {
+            background: #1f2937;
+        }
+        body.dark-mode .bg-white {
+            background-color: #1f2937;
+            color: white;
+        }
+
+        .header-top {
+            background-color: var(--primary-purple);
+            color: white;
+            padding: 0.5rem 1rem;
+            transition: background-color 0.3s;
+        }
+
+        .header-bottom {
+            background-color: var(--header-dark);
+            color: #ccc;
+            padding: 0.25rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .form-input {
+            width: 100%;
+            border: 1px solid #ccc;
+            padding: 0.5rem;
+            border-radius: 4px;
+            margin-top: 0.25rem;
+            font-size: 0.9rem;
+        }
+
+        .form-input.error {
+            border-color: #ef4444;
+            background-color: #fef2f2;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-top: 1rem;
+        }
+
+        .form-hint {
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 0.25rem;
+        }
+
+        .error-text {
+            color: #ef4444;
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+            font-weight: 500;
+        }
+
+        .btn-create {
+            background: linear-gradient(to bottom, #a29bfe, #6c5ce7);
+            color: white;
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-weight: 600;
+            margin-top: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .btn-create:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(1);
+        }
+
+        .btn-create:not(:disabled):hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .captcha-box {
+            border: 1px solid #ddd;
+            background-color: #f9f9f9;
+            padding: 0.75rem;
+            border-radius: 4px;
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 58px;
+        }
+
+        .btn-login {
+            background-color: white;
+            color: black;
+            padding: 0.2rem 1rem;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .hidden-field {
+            display: none !important;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 1rem;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            animation: slideUp 0.3s ease-out;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        /* Video Fullscreen Modal */
+        #video-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-modal-inner {
+            width: 90vw;
+            max-width: 1000px;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Notification Styles */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: #1a1a1a;
+            color: white;
+            padding: 16px 20px;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            border-left: 4px solid #6c5ce7;
+            margin-top: 10px;
+            pointer-events: auto;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 300px;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Checkbox interaction */
+        .captcha-check {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            transition: all 0.2s;
+        }
+        
+        .captcha-check:hover {
+            border-color: #6c5ce7;
+        }
+
+        .captcha-check.loading {
+            border-top-color: #6c5ce7;
+            animation: spin 1s linear infinite;
+            border-radius: 50%;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .photo-card {
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+            background: #f3f4f6;
+            padding: 8px;
+        }
+
+        .photo-card:hover {
+            transform: scale(1.02);
+        }
+
+        .profile-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 10px;
+            border-radius: 20px;
+            transition: background 0.2s;
+            cursor: pointer;
+        }
+
+        .profile-nav-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        #nav-profile-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Video container for responsiveness */
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 aspect ratio */
+            height: 0;
+            overflow: hidden;
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            background: #000;
+        }
+        
+        .video-container iframe, 
+        .video-container .video-placeholder {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .video-placeholder {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .play-button {
+            width: 68px;
+            height: 48px;
+            background-color: rgba(33, 33, 33, 0.8);
+            border-radius: 12%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+        }
+
+        .video-placeholder:hover .play-button {
+            background-color: #ff0000;
+        }
+
+        .play-button svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+        }
+
+        .nav-link {
+            transition: color 0.2s;
+            position: relative;
+        }
+        .nav-link:hover {
+            color: white;
+        }
+        .nav-link.active {
+            color: white;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Notification Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- Video Fullscreen Overlay -->
+    <div id="video-modal" onclick="closeVideo()">
+        <button class="absolute top-6 right-6 text-white hover:text-gray-300 z-[110]" onclick="closeVideo()">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+        </button>
+        <div class="video-modal-inner" onclick="event.stopPropagation()">
+            <div class="video-container" id="modal-video-container">
+                <!-- Iframe inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TOS Modal -->
+    <div id="tos-modal" class="modal-overlay" onclick="closeModal('tos-modal')">
+        <div class="modal-content text-center" onclick="event.stopPropagation()">
+            <div class="text-purple-600 mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold mb-2 text-gray-800">Lec Room TOS</h3>
+            <p class="text-gray-600 mb-6 font-medium">We don't need anything you just have to be 13 years old</p>
+            <button onclick="closeModal('tos-modal')" class="w-full bg-purple-600 text-white py-2 rounded-lg font-semibold hover:bg-purple-700 transition">Got it!</button>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <header>
+        <div class="header-top flex justify-between items-center px-4 md:px-20">
+            <div class="font-bold text-lg cursor-pointer" onclick="switchToHome()">
+                Lec Room <span class="text-xs font-normal opacity-80">[BETA]</span>
+            </div>
+            
+            <div id="nav-auth-container" class="flex items-center gap-2 text-sm">
+                <!-- Logged Out State -->
+                <div id="logged-out-nav" class="flex items-center gap-2">
+                    <button class="opacity-90 hover:underline" onclick="switchToSignUp()">Sign Up</button>
+                    <span class="opacity-60 text-xs">or</span>
+                    <button class="btn-login" onclick="switchToLogin()">Log In</button>
+                </div>
+
+                <!-- Logged In State -->
+                <div id="logged-in-nav" class="hidden flex items-center">
+                    <div class="profile-nav-item">
+                        <span id="nav-username" class="font-semibold">Nutz4VR</span>
+                        <div class="w-7 h-7 bg-white/20 rounded-full flex items-center justify-center overflow-hidden border border-white/30">
+                            <div id="nav-avatar-container" class="w-full h-full flex items-center justify-center">
+                                <svg id="nav-fallback-avatar" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="header-bottom px-4 md:px-20 flex gap-6">
+            <button id="nav-home" onclick="switchToHome()" class="nav-link active">Home</button>
+            <button id="nav-videos" onclick="switchToVideos()" class="nav-link">Videos</button>
+            <button id="nav-about" onclick="switchToAbout()" class="nav-link">About Us</button>
+        </div>
+    </header>
+
+    <!-- Content -->
+    <main id="main-content" class="max-w-6xl mx-auto px-4 mt-8">
+        
+        <!-- Home Content View -->
+        <div id="home-view" class="py-10">
+            <h2 class="text-lg font-bold text-gray-800 mb-6">Here are photos from the community:</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl">
+                <!-- Photos Gallery -->
+                <div class="photo-card"><img src="assets/img/ycu1jhon7nbpk5xcu30wgu3gxjxfcs.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/2cldwfikhjf3mrwn5g93y8lpq4ky69.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/vc7774bqdkhvs0k0blbuzv6qx3p3lo.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/jjausye9ok68n3qks946mp6hc1x5vm.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/anvv0uoeewysfsn41rsf9ati2udk7g.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/rxmu1u69mdgq2x8jkovx2kt4ley5aq.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/3dofkdbu0zyij6d7qa0nx49a6rs279.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/dxbbrn3460y809ga045s6lrs51b0nx.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/wzt4cdhowjbrth8fw77h4koe1gzbud.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/2zpmwichd3guupxd3u8kyblkvmrdnr.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/w0y9puumbvigm6931noqrcpfdbhlzu.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/5ls80rge2c29lmi6ei0zueictder0y.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+                <div class="photo-card"><img src="assets/img/7aee52b1re37a3zix6d8tczrfmj9m9.jpg" alt="Photo" class="w-full h-auto rounded" onerror="this.src='https://via.placeholder.com/400x300'"></div>
+            </div>
+        </div>
+
+        <!-- Videos View -->
+        <div id="videos-view" class="hidden py-10">
+            <h2 class="text-lg font-bold text-gray-800 mb-6">Community Videos &amp; Trailers:</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Video 1 -->
+                <div class="video-container">
+                    <div class="video-placeholder" style="background-image: url('https://img.youtube.com/vi/Q9c1rn8jCnQ/maxresdefault.jpg')" onclick="openVideo('Q9c1rn8jCnQ')">
+                        <div class="play-button">
+                            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Video 2 -->
+                <div class="video-container">
+                    <div class="video-placeholder" style="background-image: url('https://img.youtube.com/vi/OXQvQADx6OQ/maxresdefault.jpg')" onclick="openVideo('OXQvQADx6OQ')">
+                        <div class="play-button">
+                            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Video 3 -->
+                <div class="video-container">
+                    <div class="video-placeholder" style="background-image: url('https://img.youtube.com/vi/r_jVb1RyY7Y/maxresdefault.jpg')" onclick="openVideo('r_jVb1RyY7Y')">
+                        <div class="play-button">
+                            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- About Us View -->
+        <div id="about-view" class="hidden py-10">
+            <div class="max-w-3xl mx-auto">
+                <h2 class="text-3xl font-extrabold text-gray-900 mb-6">About Lec Room</h2>
+                <div class="prose prose-purple text-gray-600 space-y-4">
+                    <p class="text-lg">
+                        Lec Room is a passionate community-driven project dedicated to preserving and recreating the "Old School" Rec Room experience.
+                    </p>
+                    <p>
+                        We believe in the magic of the early days of social VR—where the community felt tight-knit, the rooms were cozy, and the experience was simple yet unforgettable. Our mission is to provide a 1:1 replica of that era, allowing <strong>OG players</strong> to revisit their favorite memories and new players to see where it all began.
+                    </p>
+                    
+                    <div class="mt-8 border-t pt-8">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Stay updated!</h3>
+                        <p>
+                            Keep an eye on our community channels to stay updated on development, report bugs, or just hang out with <strong>fellow 2017 Rec Room fans</strong>. Your feedback helps us make this project better every day.
+                        </p>
+                    </div>
+
+                    <!-- Credits Section -->
+                    <div class="mt-12 bg-gray-50 p-6 rounded-xl border border-gray-100">
+                        <h3 class="text-lg font-bold text-gray-800 mb-2">Credits</h3>
+                        <p class="text-sm">Credits to <strong>AstroVR</strong> for version!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Authentication View -->
+        <div id="auth-view" class="hidden grid grid-cols-1 md:grid-cols-2 gap-12 mt-10">
+            <div>
+                <h2 class="text-xl font-bold">Welcome to Lec Room!</h2>
+                <p class="text-sm text-gray-600 mt-1">Welcome to Lec Room where you can play OG Rec Room!</p>
+                
+                <div class="video-container mt-6">
+                    <iframe src="https://www.youtube.com/embed/Q9c1rn8jCnQ" title="Welcome to Lec Room" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen=""></iframe>
+                </div>
+            </div>
+
+            <div class="bg-white p-2">
+                <h2 id="form-heading" class="text-xl font-bold">Create an Account</h2>
+                
+                <form id="auth-form" onsubmit="handleFormSubmit(event)">
+                    <div class="signup-only">
+                        <label class="form-label">Invite Key</label>
+                        <input type="text" id="invite-key" class="form-input" placeholder="LECROOM-ABCD-EFGH-IJKL-MNOP">
+                        <div id="invite-error" class="error-text hidden">Invalid Invite Key. Please check the Discord.</div>
+                        <p class="form-hint">Don't have one? Generate one in the Discord server!</p>
+                    </div>
+
+                    <label class="form-label">Username</label>
+                    <input type="text" id="username-input" class="form-input" placeholder="Nutz4VR">
+                    <p class="form-hint">3-20 characters, letters and numbers only</p>
+
+                    <label class="form-label">Password</label>
+                    <input type="password" id="password-input" class="form-input" placeholder="**********">
+                    <p class="form-hint">8-100 characters</p>
+
+                    <div class="signup-only">
+                        <label class="form-label">Confirm Password</label>
+                        <input type="password" id="confirm-password-input" class="form-input" placeholder="**********">
+                    </div>
+
+                    <!-- Date of Birth Section -->
+                    <div class="signup-only">
+                        <label class="form-label">Date of Birth</label>
+                        <div class="grid grid-cols-3 gap-2 mt-1">
+                            <select id="dob-month" class="form-input"><option value="">Month</option></select>
+                            <select id="dob-day" class="form-input"><option value="">Day</option></select>
+                            <select id="dob-year" class="form-input"><option value="">Year</option></select>
+                        </div>
+                        <div id="dob-error" class="error-text hidden">Please provide your complete Date of Birth.</div>
+                        <p class="form-hint">You must be at least 13 years old to register.</p>
+                    </div>
+
+                    <div class="signup-only flex items-center gap-2 mt-4">
+                        <input type="checkbox" id="tos" class="w-4 h-4">
+                        <label for="tos" class="text-xs font-medium">I agree to the Lec Room Code of Conduct</label>
+                    </div>
+
+                    <div class="captcha-box">
+                        <div class="flex items-center gap-3">
+                            <div id="captcha-trigger" class="captcha-check" onclick="startVerification()">
+                                <div id="captcha-check-mark" class="hidden">
+                                    <svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                            <span id="captcha-text" class="text-sm font-medium">Verify you are human</span>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] font-bold text-gray-500 uppercase tracking-tighter">Cloudflare</div>
+                        </div>
+                    </div>
+
+                    <!-- Global Login Error Message -->
+                    <div id="auth-global-error" class="error-text hidden text-center mb-2">Invalid credentials.</div>
+
+                    <button type="submit" id="submit-btn" class="btn-create" disabled="">Create Account</button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <footer class="mt-20 mb-10 text-center text-gray-400 text-xs">
+        <button onclick="showTOS()" class="hover:underline">Lec Room TOS</button>
+    </footer>
+
+    <script>
+        const REQUIRED_KEY = "LECROOM-JHDU-MKDOI-DJEHL-OUIM";
+        
+        const VALID_LOGINS = {
+            "/t": { 
+                pass: "davidgamer45", 
+                profile: "https://img.radie.app/fv6s6dlqiv9yhtj3g6zizjabdpri7l.jpg"
+            },
+            "gnut": { 
+                pass: "guest",
+                profile: null
+            },
+            "Sharky2789": {
+                pass: "Colton2789",
+                profile: "https://img.radie.app/uwdv3dzdk5i8d3f1vv42qustd7v0si.jpg"
+            }
+        };
+        
+        const heading = document.getElementById('form-heading');
+        const submitBtn = document.getElementById('submit-btn');
+        const signupFields = document.querySelectorAll('.signup-only');
+        const authView = document.getElementById('auth-view');
+        const homeView = document.getElementById('home-view');
+        const videosView = document.getElementById('videos-view');
+        const aboutView = document.getElementById('about-view');
+        const toastContainer = document.getElementById('toast-container');
+        
+        const loggedOutNav = document.getElementById('logged-out-nav');
+        const loggedInNav = document.getElementById('logged-in-nav');
+        const navUsername = document.getElementById('nav-username');
+        const authGlobalError = document.getElementById('auth-global-error');
+        const navAvatarContainer = document.getElementById('nav-avatar-container');
+        const navFallbackAvatar = document.getElementById('nav-fallback-avatar');
+
+        const navHomeBtn = document.getElementById('nav-home');
+        const navVideosBtn = document.getElementById('nav-videos');
+        const navAboutBtn = document.getElementById('nav-about');
+
+        let isVerified = false;
+        let isLoginMode = false;
+
+        // Video Fullscreen Management
+        function openVideo(videoId) {
+            const modal = document.getElementById('video-modal');
+            const container = document.getElementById('modal-video-container');
+            container.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1" title="Video Player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+            modal.style.display = 'flex';
+        }
+
+        function closeVideo() {
+            const modal = document.getElementById('video-modal');
+            const container = document.getElementById('modal-video-container');
+            container.innerHTML = ''; 
+            modal.style.display = 'none';
+        }
+
+        function showNotification() {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `
+                <div class="flex items-start gap-3">
+                    <div class="mt-0.5 text-purple-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-bold text-sm">Hello!</p>
+                        <p class="text-xs text-gray-300 mt-1">DM the bot <code class="bg-black/50 px-1 rounded text-purple-300">/account-created</code></p>
+                    </div>
+                </div>
+            `;
+            toastContainer.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 500);
+            }, 6000);
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const keyInput = document.getElementById('invite-key');
+            const inviteError = document.getElementById('invite-error');
+            const usernameInput = document.getElementById('username-input');
+            const passwordInput = document.getElementById('password-input');
+            const dobMonth = document.getElementById('dob-month');
+            const dobDay = document.getElementById('dob-day');
+            const dobYear = document.getElementById('dob-year');
+            const dobError = document.getElementById('dob-error');
+            
+            authGlobalError.classList.add('hidden');
+            let hasError = false;
+
+            if (isLoginMode) {
+                const username = usernameInput.value.trim();
+                const password = passwordInput.value;
+                const userData = VALID_LOGINS[username];
+
+                if (userData && userData.pass === password) {
+                    navUsername.innerText = username;
+                    
+                    const existingImg = document.getElementById('nav-profile-img');
+                    if (existingImg) existingImg.remove();
+
+                    if (userData.profile) {
+                        navFallbackAvatar.classList.add('hidden');
+                        const img = document.createElement('img');
+                        img.id = "nav-profile-img";
+                        img.src = userData.profile;
+                        img.alt = "Profile";
+                        navAvatarContainer.appendChild(img);
+                    } else {
+                        navFallbackAvatar.classList.remove('hidden');
+                    }
+
+                    loggedOutNav.classList.add('hidden');
+                    loggedInNav.classList.remove('hidden');
+                    switchToHome();
+                } else {
+                    authGlobalError.innerText = "Invalid username or password.";
+                    authGlobalError.classList.remove('hidden');
+                }
+            } else {
+                if (keyInput.value.trim() !== REQUIRED_KEY) {
+                    keyInput.classList.add('error');
+                    inviteError.classList.remove('hidden');
+                    hasError = true;
+                } else {
+                    keyInput.classList.remove('error');
+                    inviteError.classList.add('hidden');
+                }
+
+                if (!dobMonth.value || !dobDay.value || !dobYear.value) {
+                    dobMonth.classList.add('error');
+                    dobDay.classList.add('error');
+                    dobYear.classList.add('error');
+                    dobError.classList.remove('hidden');
+                    hasError = true;
+                } else {
+                    dobMonth.classList.remove('error');
+                    dobDay.classList.remove('error');
+                    dobYear.classList.remove('error');
+                    dobError.classList.add('hidden');
+                }
+
+                if (!hasError) showNotification();
+            }
+        }
+
+        function updateNavActive(activeId) {
+            navHomeBtn.classList.remove('active');
+            navVideosBtn.classList.remove('active');
+            navAboutBtn.classList.remove('active');
+            if(activeId === 'home') navHomeBtn.classList.add('active');
+            if(activeId === 'videos') navVideosBtn.classList.add('active');
+            if(activeId === 'about') navAboutBtn.classList.add('active');
+        }
+
+        // View Switches
+        function hideAllViews() {
+            authView.classList.add('hidden');
+            videosView.classList.add('hidden');
+            homeView.classList.add('hidden');
+            aboutView.classList.add('hidden');
+        }
+
+        function switchToHome() {
+            hideAllViews();
+            homeView.classList.remove('hidden');
+            updateNavActive('home');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchToVideos() {
+            hideAllViews();
+            videosView.classList.remove('hidden');
+            updateNavActive('videos');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchToAbout() {
+            hideAllViews();
+            aboutView.classList.remove('hidden');
+            updateNavActive('about');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchToLogin() {
+            isLoginMode = true;
+            hideAllViews();
+            authView.classList.remove('hidden');
+            heading.innerText = 'Login to Account';
+            submitBtn.innerText = 'Log In';
+            signupFields.forEach(f => f.classList.add('hidden-field'));
+            authGlobalError.classList.add('hidden');
+            updateNavActive('');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchToSignUp() {
+            isLoginMode = false;
+            hideAllViews();
+            authView.classList.remove('hidden');
+            heading.innerText = 'Create an Account';
+            submitBtn.innerText = 'Create Account';
+            signupFields.forEach(f => f.classList.remove('hidden-field'));
+            authGlobalError.classList.add('hidden');
+            updateNavActive('');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Modal Logic
+        function showTOS() { 
+            document.getElementById('tos-modal').style.display = 'flex'; 
+        }
+        function closeModal(id) { 
+            document.getElementById(id).style.display = 'none'; 
+        }
+
+        function startVerification() {
+            if (isVerified) return;
+            const trigger = document.getElementById('captcha-trigger');
+            const text = document.getElementById('captcha-text');
+            const checkMark = document.getElementById('captcha-check-mark');
+            trigger.classList.add('loading');
+            text.innerText = 'Verifying...';
+            setTimeout(() => {
+                trigger.classList.remove('loading');
+                trigger.classList.add('bg-gray-100');
+                checkMark.classList.remove('hidden');
+                text.innerText = 'Verification successful';
+                isVerified = true;
+                submitBtn.disabled = false;
+            }, 2000);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const m = document.getElementById('dob-month'), d = document.getElementById('dob-day'), y = document.getElementById('dob-year');
+            const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+            months.forEach((name, i) => { const o = document.createElement('option'); o.value = i+1; o.textContent = name; m.appendChild(o); });
+            for(let i=1;i<=31;i++){ const o = document.createElement('option'); o.value = i; o.textContent = i; d.appendChild(o); }
+            const curr = new Date().getFullYear();
+            for(let i=curr;i>=1900;i--){ const o = document.createElement('option'); o.value = i; o.textContent = i; y.appendChild(o); }
+            
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeVideo();
+            });
+        });
+    </script>
+
+</body></html>
